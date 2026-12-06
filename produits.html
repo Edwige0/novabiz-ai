@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mes produits - NOVABIZ AI</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #0b1024;
+      color: white;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: auto;
+    }
+
+    h1 {
+      color: #a78bfa;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #cbd5e1;
+      margin-bottom: 25px;
+    }
+
+    .card {
+      background: #171e3b;
+      padding: 22px;
+      border-radius: 15px;
+      margin-bottom: 25px;
+    }
+
+    h2 {
+      margin-bottom: 18px;
+      color: #c4b5fd;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      margin-bottom: 13px;
+      border: 1px solid #454d70;
+      border-radius: 8px;
+      background: #0b1024;
+      color: white;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 13px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #8b5cf6;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #7c3aed;
+    }
+
+    .product {
+      background: #222b4c;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .product p {
+      color: #cbd5e1;
+      margin-top: 5px;
+    }
+
+    .delete {
+      background: #dc3545;
+      padding: 9px 12px;
+    }
+
+    .back {
+      display: inline-block;
+      color: #c4b5fd;
+      text-decoration: none;
+      margin-bottom: 25px;
+    }
+
+    .empty {
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <a class="back" href="dashboard.html">← Retour au tableau de bord</a>
+
+    <h1>📦 Mes produits</h1>
+    <p class="subtitle">Gère facilement les produits de ton business avec NOVABIZ AI.</p>
+
+    <div class="card">
+      <h2>Ajouter un produit</h2>
+
+      <input type="text" id="nom" placeholder="Nom du produit">
+      <input type="number" id="prix" placeholder="Prix en FCFA" min="0">
+      <input type="number" id="quantite" placeholder="Quantité en stock" min="0">
+
+      <button onclick="ajouterProduit()">+ Ajouter le produit</button>
+    </div>
+
+    <div class="card">
+      <h2>Liste de mes produits</h2>
+      <div id="listeProduits">
+        <p class="empty">Aucun produit ajouté pour le moment.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let produits = JSON.parse(localStorage.getItem("novabizProduits") || "[]");
+
+    function afficherProduits() {
+      const liste = document.getElementById("listeProduits");
+
+      if (produits.length === 0) {
+        liste.innerHTML = '<p class="empty">Aucun produit ajouté pour le moment.</p>';
+        return;
+      }
+
+      liste.innerHTML = "";
+
+      produits.forEach((produit, index) => {
+        const article = document.createElement("div");
+        article.className = "product";
+
+        const infos = document.createElement("div");
+        const nom = document.createElement("strong");
+        nom.textContent = produit.nom;
+
+        const details = document.createElement("p");
+        details.textContent =
+          Number(produit.prix).toLocaleString("fr-FR") +
+          " FCFA · Stock : " + produit.quantite;
+
+        infos.appendChild(nom);
+        infos.appendChild(details);
+
+        const bouton = document.createElement("button");
+        bouton.className = "delete";
+        bouton.textContent = "Supprimer";
+        bouton.onclick = () => supprimerProduit(index);
+
+        article.appendChild(infos);
+        article.appendChild(bouton);
+        liste.appendChild(article);
+      });
+    }
+
+    function ajouterProduit() {
+      const nom = document.getElementById("nom").value.trim();
+      const prix = document.getElementById("prix").value;
+      const quantite = document.getElementById("quantite").value;
+
+      if (
+        nom === "" ||
+        prix === "" ||
+        quantite === "" ||
+        Number(prix) < 0 ||
+        Number(quantite) < 0
+      ) {
+        alert("Remplis correctement tous les champs.");
+        return;
+      }
+
+      produits.push({
+        nom: nom,
+        prix: Number(prix),
+        quantite: Number(quantite)
+      });
+
+      sauvegarder();
+
+      document.getElementById("nom").value = "";
+      document.getElementById("prix").value = "";
+      document.getElementById("quantite").value = "";
+    }
+
+    function supprimerProduit(index) {
+      if (confirm("Veux-tu vraiment supprimer ce produit ?")) {
+        produits.splice(index, 1);
+        sauvegarder();
+      }
+    }
+
+    function sauvegarder() {
+      localStorage.setItem("novabizProduits", JSON.stringify(produits));
+      afficherProduits();
+    }
+
+    afficherProduits();
+  </script>
+</body>
+</html>
