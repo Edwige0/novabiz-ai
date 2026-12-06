@@ -2,80 +2,214 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NOVABIZ AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVABIZ AI - Ton business, notre intelligence</title>
+
 <style>
-body {
+* {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f5f5ff;
-  color: #172033;
-  text-align: center;
+  padding: 0;
+  box-sizing: border-box;
 }
-header {
-  background: #202044;
+
+body {
+  font-family: Arial, sans-serif;
+  background: #080d25;
   color: white;
-  padding: 25px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 8%;
+  background: #101735;
+}
+
+.logo {
   font-size: 25px;
   font-weight: bold;
+  color: #a78bfa;
 }
-h1 {
-  color: #6255ed;
-  margin-top: 70px;
-  font-size: 38px;
+
+nav a {
+  color: white;
+  text-decoration: none;
+  margin-left: 20px;
 }
-p {
+
+.hero {
+  text-align: center;
+  padding: 100px 20px;
+  background: linear-gradient(135deg, #111a40, #382078);
+}
+
+.hero h1 {
+  font-size: 45px;
+  margin-bottom: 20px;
+}
+
+.hero h1 span {
+  color: #a78bfa;
+}
+
+.hero p {
   font-size: 18px;
-  padding: 10px 25px;
+  line-height: 1.7;
+  max-width: 650px;
+  margin: auto;
+  color: #d5d8eb;
+}
+
+.btn {
+  display: inline-block;
+  margin-top: 30px;
+  padding: 15px 30px;
+  background: #8b5cf6;
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+section {
+  padding: 65px 8%;
+  text-align: center;
+}
+
+h2 {
+  font-size: 30px;
+  margin-bottom: 20px;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  margin-top: 35px;
+}
+
+.card {
+  background: #151e40;
+  padding: 30px 20px;
+  border-radius: 15px;
+  border: 1px solid #303b67;
+}
+
+.card h3 {
+  color: #a78bfa;
+  margin-bottom: 15px;
+}
+
+.card p {
+  color: #d5d8eb;
   line-height: 1.6;
 }
-button {
-  background: #6255ed;
-  color: white;
-  border: none;
-  padding: 16px 28px;
-  border-radius: 10px;
-  font-size: 17px;
-  margin-top: 20px;
+
+.cta {
+  background: #171d43;
 }
-.card {
-  background: white;
-  margin: 25px;
+
+footer {
   padding: 25px;
-  border-radius: 15px;
+  text-align: center;
+  background: #05091a;
+  color: #aeb5d0;
+}
+
+@media(max-width: 600px) {
+  header {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  nav a {
+    margin: 0 8px;
+    font-size: 14px;
+  }
+
+  .hero h1 {
+    font-size: 32px;
+  }
 }
 </style>
 </head>
+
 <body>
 
-<header>NOVABIZ AI 🚀</header>
+<header>
+  <div class="logo">NOVABIZ AI</div>
+  <nav>
+    <a href="#accueil">Accueil</a>
+    <a href="#services">Services</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
 
-<h1>Développe ton business !</h1>
+<main>
 
-<p>
-Ton business, notre intelligence.
-Gère tes produits, développe tes ventes
-et fais grandir ton entreprise.
-</p>
+<section class="hero" id="accueil">
+  <h1>Développe ton business avec <span>NOVABIZ AI</span></h1>
 
-<div class="card">
-<h2>🛍️ Gestion des produits</h2>
-<p>Organise facilement tes produits et tes prix.</p>
-</div>
+  <p>
+    Ton business, notre intelligence.
+    La plateforme qui t'accompagne pour organiser ton activité,
+    gérer tes ventes et développer ton entreprise.
+  </p>
 
-<div class="card">
-<h2>🤖 Intelligence artificielle</h2>
-<p>Prépare tes publicités et tes descriptions commerciales.</p>
-</div>
+  <a href="#services" class="btn">Découvrir NOVABIZ AI</a>
+</section>
 
-<div class="card">
-<h2>📊 Gestion des ventes</h2>
-<p>Garde un œil sur les performances de ton activité.</p>
-</div>
+<section id="services">
+  <h2>Tout pour développer ton business</h2>
+  <p>Les outils dont tu as besoin pour mieux gérer ton activité.</p>
 
-<button onclick="alert('Bienvenue sur NOVABIZ AI !')">
-Commencer gratuitement
-</button>
+  <div class="features">
+
+    <div class="card">
+      <h3>📊 Tableau de bord</h3>
+      <p>Visualise les informations importantes de ton activité.</p>
+    </div>
+
+    <div class="card">
+      <h3>🛍️ Gestion des produits</h3>
+      <p>Organise tes produits, tes prix et tes stocks.</p>
+    </div>
+
+    <div class="card">
+      <h3>💰 Gestion des ventes</h3>
+      <p>Enregistre tes ventes et suis tes recettes.</p>
+    </div>
+
+    <div class="card">
+      <h3>🤖 Assistant IA</h3>
+      <p>Prépare tes publicités et trouve des idées pour développer ton activité.</p>
+    </div>
+
+    <div class="card">
+      <h3>👥 Gestion des clients</h3>
+      <p>Organise tes informations clients et tes relations commerciales.</p>
+    </div>
+
+    <div class="card">
+      <h3>🚀 Développement</h3>
+      <p>Découvre des conseils pour faire grandir ton entreprise.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="cta" id="contact">
+  <h2>Prêt à faire grandir ton business ?</h2>
+  <p>Découvre une nouvelle façon de gérer ton activité.</p>
+  <a href="mailto:contact@novabizai.com" class="btn">Nous contacter</a>
+</section>
+
+</main>
+
+<footer>
+  <p>© 2026 NOVABIZ AI - Ton business, notre intelligence.</p>
+</footer>
 
 </body>
 </html>
