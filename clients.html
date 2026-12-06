@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mes clients - NOVABIZ AI</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #0b1024;
+      color: white;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: auto;
+    }
+
+    h1 {
+      color: #a78bfa;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #cbd5e1;
+      margin-bottom: 25px;
+    }
+
+    .card {
+      background: #171e3b;
+      padding: 22px;
+      border-radius: 15px;
+      margin-bottom: 25px;
+    }
+
+    h2 {
+      color: #c4b5fd;
+      margin-bottom: 18px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 13px;
+      margin-bottom: 13px;
+      border: 1px solid #454d70;
+      border-radius: 8px;
+      background: #0b1024;
+      color: white;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 13px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #8b5cf6;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .client {
+      background: #222b4c;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .client p {
+      color: #cbd5e1;
+      margin-top: 5px;
+    }
+
+    .delete {
+      background: #dc3545;
+      padding: 9px 12px;
+    }
+
+    .back {
+      display: inline-block;
+      color: #c4b5fd;
+      text-decoration: none;
+      margin-bottom: 25px;
+    }
+
+    .empty {
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <a class="back" href="dashboard.html">← Retour au tableau de bord</a>
+
+    <h1>👥 Mes clients</h1>
+    <p class="subtitle">Gère facilement les informations de tes clients.</p>
+
+    <div class="card">
+      <h2>Ajouter un client</h2>
+
+      <input type="text" id="nom" placeholder="Nom complet">
+      <input type="tel" id="telephone" placeholder="Numéro de téléphone">
+      <input type="email" id="email" placeholder="Adresse e-mail (facultatif)">
+      <textarea id="notes" placeholder="Informations supplémentaires (facultatif)"></textarea>
+
+      <button onclick="ajouterClient()">+ Ajouter le client</button>
+    </div>
+
+    <div class="card">
+      <h2>Liste de mes clients</h2>
+      <div id="listeClients">
+        <p class="empty">Aucun client ajouté pour le moment.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let clients = JSON.parse(localStorage.getItem("novabizClients") || "[]");
+
+    function afficherClients() {
+      const liste = document.getElementById("listeClients");
+      liste.innerHTML = "";
+
+      if (clients.length === 0) {
+        liste.innerHTML = '<p class="empty">Aucun client ajouté pour le moment.</p>';
+        return;
+      }
+
+      clients.forEach((client, index) => {
+        const article = document.createElement("div");
+        article.className = "client";
+
+        const infos = document.createElement("div");
+        const nom = document.createElement("strong");
+        nom.textContent = client.nom;
+
+        const details = document.createElement("p");
+        details.textContent = "Téléphone : " + client.telephone;
+
+        infos.appendChild(nom);
+        infos.appendChild(details);
+
+        if (client.email) {
+          const email = document.createElement("p");
+          email.textContent = "E-mail : " + client.email;
+          infos.appendChild(email);
+        }
+
+        if (client.notes) {
+          const notes = document.createElement("p");
+          notes.textContent = "Notes : " + client.notes;
+          infos.appendChild(notes);
+        }
+
+        const bouton = document.createElement("button");
+        bouton.className = "delete";
+        bouton.textContent = "Supprimer";
+        bouton.onclick = () => supprimerClient(index);
+
+        article.appendChild(infos);
+        article.appendChild(bouton);
+        liste.appendChild(article);
+      });
+    }
+
+    function ajouterClient() {
+      const nom = document.getElementById("nom").value.trim();
+      const telephone = document.getElementById("telephone").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const notes = document.getElementById("notes").value.trim();
+
+      if (nom === "" || telephone === "") {
+        alert("Indique au minimum le nom et le téléphone du client.");
+        return;
+      }
+
+      clients.push({ nom, telephone, email, notes });
+
+      localStorage.setItem("novabizClients", JSON.stringify(clients));
+
+      document.getElementById("nom").value = "";
+      document.getElementById("telephone").value = "";
+      document.getElementById("email").value = "";
+      document.getElementById("notes").value = "";
+
+      afficherClients();
+    }
+
+    function supprimerClient(index) {
+      if (confirm("Veux-tu vraiment supprimer ce client ?")) {
+        clients.splice(index, 1);
+        localStorage.setItem("novabizClients", JSON.stringify(clients));
+        afficherClients();
+      }
+    }
+
+    afficherClients();
+  </script>
+</body>
+</html>
