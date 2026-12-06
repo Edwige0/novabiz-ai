@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connexion - NOVABIZ AI</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: Arial, sans-serif;
+  background: #0b1024;
+  color: white;
+}
+
+.container {
+  width: 100%;
+  max-width: 420px;
+  background: #171e3b;
+  padding: 28px;
+  border-radius: 18px;
+}
+
+h1 {
+  text-align: center;
+  color: #a78bfa;
+}
+
+.subtitle {
+  text-align: center;
+  color: #cbd5e1;
+  margin-bottom: 25px;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 13px;
+  background: #8b5cf6;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.tabs button {
+  flex: 1;
+}
+
+.tabs button.active {
+  background: #6d28d9;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid #454d70;
+  border-radius: 8px;
+  background: #0b1024;
+  color: white;
+  font-size: 16px;
+}
+
+.action {
+  width: 100%;
+}
+
+.message {
+  margin-top: 18px;
+  color: #c4b5fd;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.back {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  color: #c4b5fd;
+  text-decoration: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>💜 NOVABIZ AI</h1>
+
+<p class="subtitle">Ton business, notre intelligence.</p>
+
+<div class="tabs">
+  <button id="loginTab" class="active" onclick="changerMode('login')">
+    Connexion
+  </button>
+
+  <button id="registerTab" onclick="changerMode('register')">
+    Inscription
+  </button>
+</div>
+
+<form id="authForm">
+
+  <input
+    type="email"
+    id="email"
+    placeholder="Adresse e-mail"
+    autocomplete="email"
+    required
+  >
+
+  <input
+    type="password"
+    id="password"
+    placeholder="Mot de passe"
+    autocomplete="current-password"
+    minlength="6"
+    required
+  >
+
+  <button type="submit" class="action" id="submitButton">
+    Se connecter
+  </button>
+
+</form>
+
+<div class="message" id="message"></div>
+
+<a class="back" href="index.html">← Retour à l'accueil</a>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "COLLE_ICI_TON_URL_SUPABASE";
+const SUPABASE_ANON_KEY = "COLLE_ICI_TA_CLE_ANON";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+let mode = "login";
+
+function changerMode(nouveauMode) {
+  mode = nouveauMode;
+
+  document.getElementById("loginTab").classList.toggle(
+    "active", mode === "login"
+  );
+
+  document.getElementById("registerTab").classList.toggle(
+    "active", mode === "register"
+  );
+
+  document.getElementById("submitButton").textContent =
+    mode === "login" ? "Se connecter" : "Créer mon compte";
+
+  document.getElementById("message").textContent = "";
+}
+
+document.getElementById("authForm").addEventListener(
+  "submit", async function(event) {
+
+    event.preventDefault();
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const message = document.getElementById("message");
+    const bouton = document.getElementById("submitButton");
+
+    if (
+      SUPABASE_URL.includes("COLLE_ICI") ||
+      SUPABASE_ANON_KEY.includes("COLLE_ICI")
+    ) {
+      message.textContent =
+        "La connexion à Supabase doit encore être configurée.";
+      return;
+    }
+
+    bouton.disabled = true;
+    message.textContent = "Patiente un instant...";
+
+    try {
+      let resultat;
+
+      if (mode === "register") {
+        resultat = await supabaseClient.auth.signUp({
+          email: email,
+          password: password
+        });
+
+        if (!resultat.error) {
+          message.textContent =
+            "Compte créé ! Vérifie ta boîte e-mail pour confirmer ton inscription si la confirmation est activée.";
+        }
+
+      } else {
+        resultat = await supabaseClient.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
+
+        if (!resultat.error) {
+          message.textContent = "Connexion réussie !";
+          window.location.href = "dashboard.html";
+        }
+      }
+
+      if (resultat.error) {
+        message.textContent = resultat.error.message;
+      }
+
+    } catch (erreur) {
+      message.textContent = "Une erreur est survenue. Réessaie.";
+    }
+
+    bouton.disabled = false;
+  }
+);
+</script>
+
+</body>
+</html>
