@@ -154,7 +154,15 @@ const SUPABASE_ANON_KEY = "sb_publishable_A0qX6W7U4XDWaTjK7lsosw_aPLxFAjx";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_ANON_KEY
+  SUPABASE_ANON_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storage: window.localStorage
+    }
+  }
 );
 
 let mode = "login";
