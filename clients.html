@@ -4,48 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mes clients - NOVABIZ AI</title>
-
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: Arial, sans-serif;
       background: #0b1024;
       color: white;
       padding: 20px;
     }
-
-    .container {
-      max-width: 850px;
-      margin: auto;
-    }
-
-    h1 {
-      color: #a78bfa;
-      margin-bottom: 10px;
-    }
-
-    .subtitle {
-      color: #cbd5e1;
-      margin-bottom: 25px;
-    }
-
+    .container { max-width: 850px; margin: auto; }
+    h1 { color: #a78bfa; margin-bottom: 10px; }
+    .subtitle { color: #cbd5e1; margin-bottom: 25px; }
     .card {
       background: #171e3b;
       padding: 22px;
       border-radius: 15px;
       margin-bottom: 25px;
     }
-
-    h2 {
-      color: #c4b5fd;
-      margin-bottom: 18px;
-    }
-
+    h2 { margin-bottom: 18px; color: #c4b5fd; }
     input, textarea {
       width: 100%;
       padding: 13px;
@@ -56,7 +32,7 @@
       color: white;
       font-size: 16px;
     }
-
+    textarea { min-height: 90px; resize: vertical; }
     button {
       padding: 13px 18px;
       border: none;
@@ -67,7 +43,6 @@
       font-weight: bold;
       cursor: pointer;
     }
-
     .client {
       background: #222b4c;
       padding: 15px;
@@ -79,71 +54,95 @@
       gap: 12px;
       flex-wrap: wrap;
     }
-
-    .client p {
-      color: #cbd5e1;
-      margin-top: 5px;
-    }
-
-    .delete {
-      background: #dc3545;
-      padding: 9px 12px;
-    }
-
+    .client p { color: #cbd5e1; margin-top: 5px; overflow-wrap: anywhere; }
+    .delete { background: #dc3545; padding: 9px 12px; }
     .back {
       display: inline-block;
       color: #c4b5fd;
       text-decoration: none;
       margin-bottom: 25px;
     }
-
-    .empty {
-      color: #cbd5e1;
-    }
+    .empty, #message { color: #cbd5e1; }
+    #message { margin-bottom: 15px; }
   </style>
 </head>
-
 <body>
   <div class="container">
-
     <a class="back" href="dashboard.html">← Retour au tableau de bord</a>
 
     <h1>👥 Mes clients</h1>
-    <p class="subtitle">Gère facilement les informations de tes clients.</p>
+    <p class="subtitle">Gère facilement les contacts de ton business avec NOVABIZ AI.</p>
 
     <div class="card">
       <h2>Ajouter un client</h2>
+      <p id="message"></p>
 
       <input type="text" id="nom" placeholder="Nom complet">
       <input type="tel" id="telephone" placeholder="Numéro de téléphone">
       <input type="email" id="email" placeholder="Adresse e-mail (facultatif)">
       <textarea id="notes" placeholder="Informations supplémentaires (facultatif)"></textarea>
 
-      <button onclick="ajouterClient()">+ Ajouter le client</button>
+      <button id="ajouterBtn" onclick="ajouterClient()">+ Ajouter le client</button>
     </div>
 
     <div class="card">
       <h2>Liste de mes clients</h2>
       <div id="listeClients">
-        <p class="empty">Aucun client ajouté pour le moment.</p>
+        <p class="empty">Chargement des clients...</p>
       </div>
     </div>
-
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    let clients = JSON.parse(localStorage.getItem("novabizClients") || "[]");
+    const SUPABASE_URL = "https://arcqpjtcqfchzmsiyjhw.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_A0xQ6W7U4XDWaTjK7lsosw_aPLxFAjx";
 
-    function afficherClients() {
+    const supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+
+    let utilisateur = null;
+
+    function message(texte) {
+      document.getElementById("message").textContent = texte;
+    }
+
+    async function verifierConnexion() {
+      const { data, error } = await supabaseClient.auth.getUser();
+
+      if (error || !data.user) {
+        window.location.href = "connexion.html";
+        return;
+      }
+
+      utilisateur = data.user;
+      afficherClients();
+    }
+
+    async function afficherClients() {
       const liste = document.getElementById("listeClients");
+      liste.textContent = "Chargement...";
+
+      const { data, error } = await supabaseClient
+        .from("clients")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        liste.textContent = "Impossible de charger les clients : " + error.message;
+        return;
+      }
+
       liste.innerHTML = "";
 
-      if (clients.length === 0) {
+      if (!data || data.length === 0) {
         liste.innerHTML = '<p class="empty">Aucun client ajouté pour le moment.</p>';
         return;
       }
 
-      clients.forEach((client, index) => {
+      data.forEach(client => {
         const article = document.createElement("div");
         article.className = "client";
 
@@ -151,11 +150,11 @@
         const nom = document.createElement("strong");
         nom.textContent = client.nom;
 
-        const details = document.createElement("p");
-        details.textContent = "Téléphone : " + client.telephone;
+        const telephone = document.createElement("p");
+        telephone.textContent = "Téléphone : " + client.telephone;
 
         infos.appendChild(nom);
-        infos.appendChild(details);
+        infos.appendChild(telephone);
 
         if (client.email) {
           const email = document.createElement("p");
@@ -172,7 +171,7 @@
         const bouton = document.createElement("button");
         bouton.className = "delete";
         bouton.textContent = "Supprimer";
-        bouton.onclick = () => supprimerClient(index);
+        bouton.onclick = () => supprimerClient(client.id);
 
         article.appendChild(infos);
         article.appendChild(bouton);
@@ -180,38 +179,65 @@
       });
     }
 
-    function ajouterClient() {
+    async function ajouterClient() {
       const nom = document.getElementById("nom").value.trim();
       const telephone = document.getElementById("telephone").value.trim();
       const email = document.getElementById("email").value.trim();
       const notes = document.getElementById("notes").value.trim();
+      const bouton = document.getElementById("ajouterBtn");
 
-      if (nom === "" || telephone === "") {
-        alert("Indique au minimum le nom et le téléphone du client.");
+      if (!nom || !telephone) {
+        message("Le nom et le téléphone sont obligatoires.");
         return;
       }
 
-      clients.push({ nom, telephone, email, notes });
+      bouton.disabled = true;
+      message("Enregistrement en cours...");
 
-      localStorage.setItem("novabizClients", JSON.stringify(clients));
+      const { error } = await supabaseClient
+        .from("clients")
+        .insert({
+          nom: nom,
+          telephone: telephone,
+          email: email || null,
+          notes: notes || null,
+          user_id: utilisateur.id
+        });
+
+      bouton.disabled = false;
+
+      if (error) {
+        message("Erreur : " + error.message);
+        return;
+      }
 
       document.getElementById("nom").value = "";
       document.getElementById("telephone").value = "";
       document.getElementById("email").value = "";
       document.getElementById("notes").value = "";
 
+      message("Client ajouté avec succès !");
       afficherClients();
     }
 
-    function supprimerClient(index) {
-      if (confirm("Veux-tu vraiment supprimer ce client ?")) {
-        clients.splice(index, 1);
-        localStorage.setItem("novabizClients", JSON.stringify(clients));
-        afficherClients();
+    async function supprimerClient(id) {
+      if (!confirm("Veux-tu vraiment supprimer ce client ?")) return;
+
+      const { error } = await supabaseClient
+        .from("clients")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        message("Erreur lors de la suppression : " + error.message);
+        return;
       }
+
+      message("Client supprimé.");
+      afficherClients();
     }
 
-    afficherClients();
+    verifierConnexion();
   </script>
 </body>
 </html>
