@@ -32,7 +32,7 @@
       color: white;
       font-size: 16px;
     }
-    textarea { min-height: 90px; resize: vertical; }
+    textarea { min-height: 90px; }
     button {
       padding: 13px 18px;
       border: none;
@@ -43,6 +43,7 @@
       font-weight: bold;
       cursor: pointer;
     }
+    button:disabled { opacity: 0.6; }
     .client {
       background: #222b4c;
       padding: 15px;
@@ -54,195 +55,225 @@
       gap: 12px;
       flex-wrap: wrap;
     }
-    .client p { color: #cbd5e1; margin-top: 5px; overflow-wrap: anywhere; }
-    .delete { background: #dc3545; padding: 9px 12px; }
+    .client p { color: #cbd5e1; margin-top: 5px; }
+    .delete { background: #dc3545; }
     .back {
       display: inline-block;
       color: #c4b5fd;
       text-decoration: none;
       margin-bottom: 25px;
     }
-    .empty, #message { color: #cbd5e1; }
-    #message { margin-bottom: 15px; }
+    #message { color: #cbd5e1; margin-bottom: 15px; }
+    .empty { color: #cbd5e1; }
   </style>
 </head>
+
 <body>
-  <div class="container">
-    <a class="back" href="dashboard.html">← Retour au tableau de bord</a>
+<div class="container">
 
-    <h1>👥 Mes clients</h1>
-    <p class="subtitle">Gère facilement les contacts de ton business avec NOVABIZ AI.</p>
+  <a class="back" href="dashboard.html">← Retour au tableau de bord</a>
 
-    <div class="card">
-      <h2>Ajouter un client</h2>
-      <p id="message"></p>
+  <h1>👥 Mes clients</h1>
+  <p class="subtitle">Gère facilement les contacts de ton business avec NOVABIZ AI.</p>
 
-      <input type="text" id="nom" placeholder="Nom complet">
-      <input type="tel" id="telephone" placeholder="Numéro de téléphone">
-      <input type="email" id="email" placeholder="Adresse e-mail (facultatif)">
-      <textarea id="notes" placeholder="Informations supplémentaires (facultatif)"></textarea>
+  <div class="card">
+    <h2>Ajouter un client</h2>
 
-      <button id="ajouterBtn" onclick="ajouterClient()">+ Ajouter le client</button>
-    </div>
+    <p id="message">Vérification de la connexion...</p>
 
-    <div class="card">
-      <h2>Liste de mes clients</h2>
-      <div id="listeClients">
-        <p class="empty">Chargement des clients...</p>
-      </div>
+    <input id="nom" type="text" placeholder="Nom complet">
+    <input id="telephone" type="tel" placeholder="Numéro de téléphone">
+    <input id="email" type="email" placeholder="Adresse e-mail (facultatif)">
+    <textarea id="notes" placeholder="Informations supplémentaires (facultatif)"></textarea>
+
+    <button id="ajouterBtn" onclick="ajouterClient()" disabled>
+      + Ajouter le client
+    </button>
+  </div>
+
+  <div class="card">
+    <h2>Liste de mes clients</h2>
+    <div id="listeClients">
+      <p class="empty">Chargement des clients...</p>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    const SUPABASE_URL = "https://arcqpjtcqfchzmsiyjhw.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_A0xQ6W7U4XDWaTjK7lsosw_aPLxFAjx";
+</div>
 
-    const supabaseClient = window.supabase.createClient(
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://arcqpjtcqfchzmsiyjhw.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_A0xQ6W7U4XDWaTjK7lsosw_aPLxFAjx";
+
+const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_ANON_KEY
 );
-      
 
-    let utilisateur = null;
+let utilisateur = null;
 
-    function message(texte) {
-      document.getElementById("message").textContent = 
+function message(texte) {
+  document.getElementById("message").textContent = texte;
+}
 
-    async function verifierConnexion() {
-  message("Vérification de la connexion...");
+async function verifierConnexion() {
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
 
-  const { data, error } = await supabaseClient.auth.getSession();
+    if (error) {
+      message("Erreur de connexion : " + error.message);
+      return;
+    }
+
+    if (!data.session) {
+      message("Aucune session active. Connecte-toi depuis la page de connexion.");
+      return;
+    }
+
+    utilisateur = data.session.user;
+
+    document.getElementById("ajouterBtn").disabled = false;
+
+    message("Connexion réussie !");
+    await afficherClients();
+
+  } catch (error) {
+    message("Erreur : " + error.message);
+  }
+}
+
+async function afficherClients() {
+  const liste = document.getElementById("listeClients");
+
+  liste.innerHTML = '<p class="empty">Chargement...</p>';
+
+  const { data, error } = await supabaseClient
+    .from("clients")
+    .select("*")
+    .order("created_at", { ascending: false });
 
   if (error) {
-    message("Erreur de connexion : " + error.message);
+    liste.textContent = "Impossible de charger les clients : " + error.message;
     return;
   }
 
-  if (!data.session) {
-    message("Aucune session trouvée. Connecte-toi à nouveau.");
+  liste.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    liste.innerHTML = '<p class="empty">Aucun client ajouté pour le moment.</p>';
     return;
   }
 
-  utilisateur = data.session.user;
+  data.forEach(client => {
+    const article = document.createElement("div");
+    article.className = "client";
 
-  message("Connexion réussie !");
+    const infos = document.createElement("div");
+
+    const nom = document.createElement("strong");
+    nom.textContent = client.nom;
+
+    const telephone = document.createElement("p");
+    telephone.textContent = "Téléphone : " + client.telephone;
+
+    infos.appendChild(nom);
+    infos.appendChild(telephone);
+
+    if (client.email) {
+      const email = document.createElement("p");
+      email.textContent = "E-mail : " + client.email;
+      infos.appendChild(email);
+    }
+
+    if (client.notes) {
+      const notes = document.createElement("p");
+      notes.textContent = "Notes : " + client.notes;
+      infos.appendChild(notes);
+    }
+
+    const bouton = document.createElement("button");
+    bouton.className = "delete";
+    bouton.textContent = "Supprimer";
+    bouton.onclick = () => supprimerClient(client.id);
+
+    article.appendChild(infos);
+    article.appendChild(bouton);
+
+    liste.appendChild(article);
+  });
+}
+
+async function ajouterClient() {
+  if (!utilisateur) {
+    message("Aucune connexion active. Reconnecte-toi.");
+    return;
+  }
+
+  const nom = document.getElementById("nom").value.trim();
+  const telephone = document.getElementById("telephone").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const notes = document.getElementById("notes").value.trim();
+  const bouton = document.getElementById("ajouterBtn");
+
+  if (!nom || !telephone) {
+    message("Le nom et le téléphone sont obligatoires.");
+    return;
+  }
+
+  bouton.disabled = true;
+  message("Enregistrement en cours...");
+
+  try {
+    const { error } = await supabaseClient
+      .from("clients")
+      .insert({
+        nom: nom,
+        telephone: telephone,
+        email: email || null,
+        notes: notes || null,
+        user_id: utilisateur.id
+      });
+
+    if (error) {
+      message("Erreur : " + error.message);
+      return;
+    }
+
+    document.getElementById("nom").value = "";
+    document.getElementById("telephone").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("notes").value = "";
+
+    message("Client ajouté avec succès !");
+    await afficherClients();
+
+  } catch (error) {
+    message("Erreur : " + error.message);
+  } finally {
+    bouton.disabled = false;
+  }
+}
+
+async function supprimerClient(id) {
+  if (!confirm("Veux-tu vraiment supprimer ce client ?")) return;
+
+  const { error } = await supabaseClient
+    .from("clients")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    message("Erreur lors de la suppression : " + error.message);
+    return;
+  }
+
+  message("Client supprimé.");
   await afficherClients();
 }
 
-      const { data, error } = await supabaseClient
-        .from("clients")
-        .select("*")
-        .order("created_at", { ascending: false });
+verifierConnexion();
+</script>
 
-      if (error) {
-        liste.textContent = "Impossible de charger les clients : " + error.message;
-        return;
-      }
-
-      liste.innerHTML = "";
-
-      if (!data || data.length === 0) {
-        liste.innerHTML = '<p class="empty">Aucun client ajouté pour le moment.</p>';
-        return;
-      }
-
-      data.forEach(client => {
-        const article = document.createElement("div");
-        article.className = "client";
-
-        const infos = document.createElement("div");
-        const nom = document.createElement("strong");
-        nom.textContent = client.nom;
-
-        const telephone = document.createElement("p");
-        telephone.textContent = "Téléphone : " + client.telephone;
-
-        infos.appendChild(nom);
-        infos.appendChild(telephone);
-
-        if (client.email) {
-          const email = document.createElement("p");
-          email.textContent = "E-mail : " + client.email;
-          infos.appendChild(email);
-        }
-
-        if (client.notes) {
-          const notes = document.createElement("p");
-          notes.textContent = "Notes : " + client.notes;
-          infos.appendChild(notes);
-        }
-
-        const bouton = document.createElement("button");
-        bouton.className = "delete";
-        bouton.textContent = "Supprimer";
-        bouton.onclick = () => supprimerClient(client.id);
-
-        article.appendChild(infos);
-        article.appendChild(bouton);
-        liste.appendChild(article);
-      });
-    }
-
-    async function ajouterClient() {
-      const nom = document.getElementById("nom").value.trim();
-      const telephone = document.getElementById("telephone").value.trim();
-      const email = document.getElementById("email").value.trim();
-      const notes = document.getElementById("notes").value.trim();
-      const bouton = document.getElementById("ajouterBtn");
-
-      if (!nom || !telephone) {
-        message("Le nom et le téléphone sont obligatoires.");
-        return;
-      }
-
-      bouton.disabled = true;
-      message("Enregistrement en cours...");
-
-      const { error } = await supabaseClient
-        .from("clients")
-        .insert({
-          nom: nom,
-          telephone: telephone,
-          email: email || null,
-          notes: notes || null,
-          user_id: utilisateur.id
-        });
-
-      bouton.disabled = false;
-
-      if (error) {
-        message("Erreur : " + error.message);
-        return;
-      }
-
-      document.getElementById("nom").value = "";
-      document.getElementById("telephone").value = "";
-      document.getElementById("email").value = "";
-      document.getElementById("notes").value = "";
-
-      message("Client ajouté avec succès !");
-      afficherClients();
-    }
-
-    async function supprimerClient(id) {
-      if (!confirm("Veux-tu vraiment supprimer ce client ?")) return;
-
-      const { error } = await supabaseClient
-        .from("clients")
-        .delete()
-        .eq("id", id);
-
-      if (error) {
-        message("Erreur lors de la suppression : " + error.message);
-        return;
-      }
-
-      message("Client supprimé.");
-      afficherClients();
-    }
-
-    verifierConnexion();
-  </script>
 </body>
 </html>
