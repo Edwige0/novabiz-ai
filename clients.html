@@ -107,24 +107,28 @@
     let utilisateur = null;
 
     function message(texte) {
-      document.getElementById("message").textContent = texte;
-    }
+      document.getElementById("message").textContent = 
 
     async function verifierConnexion() {
-      const { data, error } = await supabaseClient.auth.getUser();
+  message("Vérification de la connexion...");
 
-      if (error || !data.user) {
-        window.location.href = "connexion.html";
-        return;
-      }
+  const { data, error } = await supabaseClient.auth.getSession();
 
-      utilisateur = data.user;
-      afficherClients();
-    }
+  if (error) {
+    message("Erreur de connexion : " + error.message);
+    return;
+  }
 
-    async function afficherClients() {
-      const liste = document.getElementById("listeClients");
-      liste.textContent = "Chargement...";
+  if (!data.session) {
+    message("Aucune session trouvée. Connecte-toi à nouveau.");
+    return;
+  }
+
+  utilisateur = data.session.user;
+
+  message("Connexion réussie !");
+  await afficherClients();
+}
 
       const { data, error } = await supabaseClient
         .from("clients")
