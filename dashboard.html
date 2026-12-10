@@ -6,11 +6,7 @@
 <title>Tableau de bord - NOVABIZ AI</title>
 
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
   font-family: Arial, sans-serif;
@@ -24,6 +20,8 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .logo {
@@ -41,9 +39,7 @@ header a {
   padding: 30px 6%;
 }
 
-h1 {
-  margin-bottom: 10px;
-}
+h1 { margin-bottom: 10px; }
 
 .subtitle {
   color: #b8c1df;
@@ -70,7 +66,7 @@ h1 {
 
 .card h2 {
   color: #a78bfa;
-  font-size: 27px;
+  font-size: 25px;
 }
 
 .panel {
@@ -80,9 +76,7 @@ h1 {
   border-radius: 14px;
 }
 
-.panel h2 {
-  margin-bottom: 15px;
-}
+.panel h2 { margin-bottom: 15px; }
 
 .panel p {
   color: #b8c1df;
@@ -106,10 +100,9 @@ h1 {
   border-radius: 9px;
 }
 
-.note {
-  margin-top: 20px;
+#message {
   color: #facc15;
-  font-size: 13px;
+  margin-top: 20px;
 }
 
 footer {
@@ -117,7 +110,6 @@ footer {
   padding: 30px;
   color: #aeb5d0;
 }
-
 </style>
 </head>
 
@@ -133,26 +125,28 @@ footer {
   <h1>Mon tableau de bord</h1>
   <p class="subtitle">Bienvenue dans ton espace NOVABIZ AI.</p>
 
+  <p id="message">Chargement de tes données...</p>
+
   <div class="cards">
 
     <div class="card">
       <p>Chiffre d'affaires</p>
-      <h2>0 FCFA</h2>
+      <h2 id="chiffreAffaires">-- FCFA</h2>
     </div>
 
     <div class="card">
       <p>Nombre de ventes</p>
-      <h2>0</h2>
+      <h2 id="nombreVentes">--</h2>
     </div>
 
     <div class="card">
       <p>Mes produits</p>
-      <h2>0</h2>
+      <h2 id="nombreProduits">--</h2>
     </div>
 
     <div class="card">
-      <p>Bénéfices estimés</p>
-      <h2>0 FCFA</h2>
+      <p>Mes clients</p>
+      <h2 id="nombreClients">--</h2>
     </div>
 
   </div>
@@ -162,7 +156,7 @@ footer {
     <p>
       Gère ton activité, organise tes produits,
       suis tes ventes et développe ton entreprise
-      avec nos futurs outils intelligents.
+      avec nos outils intelligents.
     </p>
   </div>
 
@@ -173,12 +167,8 @@ footer {
       <a class="btn" href="produits.html">Mes produits</a>
       <a class="btn" href="ventes.html">Mes ventes</a>
       <a class="btn" href="clients.html">Mes clients</a>
-      <a class="btn" href="#">Assistant IA</a>
+      <a class="btn" href="assistant.html">Assistant IA</a>
     </div>
-
-    <p class="note">
-      Certaines fonctionnalités sont encore en cours de développement.
-    </p>
   </div>
 
 </div>
@@ -186,6 +176,79 @@ footer {
 <footer>
   © 2026 NOVABIZ AI - Ton business, notre intelligence.
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://arcqpjtcqfchzmsiyjhw.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_A0qX6W7U4XDWaTjK7lsosw_aPLxFAjx";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+function afficherMessage(texte) {
+  document.getElementById("message").textContent = texte;
+}
+
+function formater(montant) {
+  return Number(montant).toLocaleString("fr-FR") + " FCFA";
+}
+
+async function chargerTableauDeBord() {
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      afficherMessage("Connecte-toi pour voir ton tableau de bord.");
+      return;
+    }
+
+    const [ventesResultat, produitsResultat, clientsResultat] =
+      await Promise.all([
+        supabaseClient.from("ventes").select("total"),
+        supabaseClient.from("produits").select("id"),
+        supabaseClient.from("clients").select("id")
+      ]);
+
+    if (ventesResultat.error) throw ventesResultat.error;
+    if (produitsResultat.error) throw produitsResultat.error;
+    if (clientsResultat.error) throw clientsResultat.error;
+
+    const ventes = ventesResultat.data || [];
+    const produits = produitsResultat.data || [];
+    const clients = clientsResultat.data || [];
+
+    const chiffreAffaires = ventes.reduce(
+      (somme, vente) => somme + Number(vente.total || 0),
+      0
+    );
+
+    document.getElementById("chiffreAffaires").textContent =
+      formater(chiffreAffaires);
+
+    document.getElementById("nombreVentes").textContent =
+      ventes.length;
+
+    document.getElementById("nombreProduits").textContent =
+      produits.length;
+
+    document.getElementById("nombreClients").textContent =
+      clients.length;
+
+    afficherMessage("Tes données sont à jour !");
+
+  } catch (error) {
+    afficherMessage("Erreur de chargement : " + error.message);
+  }
+}
+
+chargerTableauDeBord();
+</script>
 
 </body>
 </html>
