@@ -6,11 +6,7 @@
   <title>Mes ventes - NOVABIZ AI</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: Arial, sans-serif;
@@ -19,20 +15,9 @@
       padding: 20px;
     }
 
-    .container {
-      max-width: 850px;
-      margin: auto;
-    }
-
-    h1 {
-      color: #a78bfa;
-      margin-bottom: 10px;
-    }
-
-    .subtitle {
-      color: #cbd5e1;
-      margin-bottom: 25px;
-    }
+    .container { max-width: 850px; margin: auto; }
+    h1 { color: #a78bfa; margin-bottom: 10px; }
+    .subtitle { color: #cbd5e1; margin-bottom: 25px; }
 
     .card {
       background: #171e3b;
@@ -41,10 +26,7 @@
       margin-bottom: 25px;
     }
 
-    h2 {
-      color: #c4b5fd;
-      margin-bottom: 18px;
-    }
+    h2 { color: #c4b5fd; margin-bottom: 18px; }
 
     input {
       width: 100%;
@@ -68,6 +50,8 @@
       cursor: pointer;
     }
 
+    button:disabled { opacity: 0.6; }
+
     .sale {
       background: #222b4c;
       padding: 15px;
@@ -75,16 +59,8 @@
       margin-bottom: 12px;
     }
 
-    .sale p {
-      color: #cbd5e1;
-      margin-top: 6px;
-    }
-
-    .delete {
-      background: #dc3545;
-      margin-top: 12px;
-    }
-
+    .sale p { color: #cbd5e1; margin-top: 6px; }
+    .delete { background: #dc3545; margin-top: 12px; }
     .back {
       display: inline-block;
       color: #c4b5fd;
@@ -98,114 +74,184 @@
       font-weight: bold;
     }
 
-    .empty {
-      color: #cbd5e1;
-    }
+    .empty, #message { color: #cbd5e1; }
+    #message { margin-bottom: 15px; }
   </style>
 </head>
 
 <body>
-  <div class="container">
+<div class="container">
 
-    <a class="back" href="dashboard.html">← Retour au tableau de bord</a>
+  <a class="back" href="dashboard.html">← Retour au tableau de bord</a>
 
-    <h1>💰 Mes ventes</h1>
-    <p class="subtitle">Enregistre et suis les ventes de ton business.</p>
+  <h1>💰 Mes ventes</h1>
+  <p class="subtitle">Enregistre et suis les ventes de ton business.</p>
 
-    <div class="card">
-      <h2>Nouvelle vente</h2>
+  <div class="card">
+    <h2>Nouvelle vente</h2>
 
-      <input type="text" id="produit" placeholder="Nom du produit vendu">
-      <input type="number" id="prix" placeholder="Prix unitaire en FCFA" min="1">
-      <input type="number" id="quantite" placeholder="Quantité vendue" min="1">
-      <input type="date" id="date">
+    <p id="message">Vérification de la connexion...</p>
 
-      <button onclick="ajouterVente()">+ Enregistrer la vente</button>
-    </div>
+    <input type="text" id="produit" placeholder="Nom du produit vendu">
+    <input type="number" id="prix" placeholder="Prix unitaire en FCFA" min="1">
+    <input type="number" id="quantite" placeholder="Quantité vendue" min="1">
+    <input type="date" id="date">
 
-    <div class="card">
-      <h2>Chiffre d'affaires enregistré</h2>
-      <p class="total" id="total">0 FCFA</p>
-    </div>
-
-    <div class="card">
-      <h2>Historique des ventes</h2>
-      <div id="listeVentes">
-        <p class="empty">Aucune vente enregistrée.</p>
-      </div>
-    </div>
-
+    <button id="ajouterBtn" onclick="ajouterVente()" disabled>
+      + Enregistrer la vente
+    </button>
   </div>
 
-  <script>
-    let ventes = JSON.parse(localStorage.getItem("novabizVentes") || "[]");
+  <div class="card">
+    <h2>Chiffre d'affaires enregistré</h2>
+    <p class="total" id="total">0 FCFA</p>
+  </div>
 
-    function formater(montant) {
-      return Number(montant).toLocaleString("fr-FR") + " FCFA";
+  <div class="card">
+    <h2>Historique des ventes</h2>
+    <div id="listeVentes">
+      <p class="empty">Chargement des ventes...</p>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://arcqpjtcqfchzmsiyjhw.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_A0qX6W7U4XDWaTjK7lsosw_aPLxFAjx";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+let utilisateur = null;
+
+function message(texte) {
+  document.getElementById("message").textContent = texte;
+}
+
+function formater(montant) {
+  return Number(montant).toLocaleString("fr-FR") + " FCFA";
+}
+
+async function verifierConnexion() {
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) {
+      message("Erreur : " + error.message);
+      return;
     }
 
-    function afficherVentes() {
-      const liste = document.getElementById("listeVentes");
-      const total = ventes.reduce((somme, vente) => somme + vente.total, 0);
-
-      document.getElementById("total").textContent = formater(total);
-      liste.innerHTML = "";
-
-      if (ventes.length === 0) {
-        liste.innerHTML = '<p class="empty">Aucune vente enregistrée.</p>';
-        return;
-      }
-
-      ventes.forEach((vente, index) => {
-        const article = document.createElement("div");
-        article.className = "sale";
-
-        const titre = document.createElement("strong");
-        titre.textContent = vente.produit;
-
-        const details = document.createElement("p");
-        details.textContent =
-          "Quantité : " + vente.quantite +
-          " | Prix unitaire : " + formater(vente.prix);
-
-        const montant = document.createElement("p");
-        montant.textContent = "Total : " + formater(vente.total);
-
-        const date = document.createElement("p");
-        date.textContent = "Date : " + vente.date;
-
-        const bouton = document.createElement("button");
-        bouton.className = "delete";
-        bouton.textContent = "Supprimer";
-        bouton.onclick = () => supprimerVente(index);
-
-        article.appendChild(titre);
-        article.appendChild(details);
-        article.appendChild(montant);
-        article.appendChild(date);
-        article.appendChild(bouton);
-
-        liste.appendChild(article);
-      });
+    if (!data.session) {
+      message("Aucune connexion active. Connecte-toi depuis la page de connexion.");
+      return;
     }
 
-    function ajouterVente() {
-      const produit = document.getElementById("produit").value.trim();
-      const prix = Number(document.getElementById("prix").value);
-      const quantite = Number(document.getElementById("quantite").value);
-      const date = document.getElementById("date").value;
+    utilisateur = data.session.user;
+    document.getElementById("ajouterBtn").disabled = false;
 
-      if (
-        produit === "" ||
-        prix <= 0 ||
-        quantite <= 0 ||
-        date === ""
-      ) {
-        alert("Remplis correctement tous les champs.");
-        return;
-      }
+    message("Connexion réussie !");
+    await afficherVentes();
 
-      ventes.push({
+  } catch (error) {
+    message("Erreur : " + error.message);
+  }
+}
+
+async function afficherVentes() {
+  const liste = document.getElementById("listeVentes");
+
+  liste.innerHTML = '<p class="empty">Chargement...</p>';
+
+  const { data, error } = await supabaseClient
+    .from("ventes")
+    .select("*")
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    liste.textContent = "Erreur de chargement : " + error.message;
+    return;
+  }
+
+  const ventes = data || [];
+
+  const total = ventes.reduce(
+    (somme, vente) => somme + Number(vente.total),
+    0
+  );
+
+  document.getElementById("total").textContent = formater(total);
+  liste.innerHTML = "";
+
+  if (ventes.length === 0) {
+    liste.innerHTML = '<p class="empty">Aucune vente enregistrée.</p>';
+    return;
+  }
+
+  ventes.forEach(vente => {
+    const article = document.createElement("div");
+    article.className = "sale";
+
+    const titre = document.createElement("strong");
+    titre.textContent = vente.produit;
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Quantité : " + vente.quantite +
+      " | Prix unitaire : " + formater(vente.prix);
+
+    const montant = document.createElement("p");
+    montant.textContent = "Total : " + formater(vente.total);
+
+    const date = document.createElement("p");
+    date.textContent = "Date : " + vente.date;
+
+    const bouton = document.createElement("button");
+    bouton.className = "delete";
+    bouton.textContent = "Supprimer";
+    bouton.onclick = () => supprimerVente(vente.id);
+
+    article.appendChild(titre);
+    article.appendChild(details);
+    article.appendChild(montant);
+    article.appendChild(date);
+    article.appendChild(bouton);
+
+    liste.appendChild(article);
+  });
+}
+
+async function ajouterVente() {
+  if (!utilisateur) {
+    message("Reconnecte-toi avant d'enregistrer une vente.");
+    return;
+  }
+
+  const produit = document.getElementById("produit").value.trim();
+  const prix = Number(document.getElementById("prix").value);
+  const quantite = Number(document.getElementById("quantite").value);
+  const date = document.getElementById("date").value;
+  const bouton = document.getElementById("ajouterBtn");
+
+  if (!produit || prix <= 0 || quantite <= 0 ||
+      !Number.isInteger(quantite) || !date) {
+    message("Remplis correctement tous les champs.");
+    return;
+  }
+
+  bouton.disabled = true;
+  message("Enregistrement en cours...");
+
+  try {
+    const { error } = await supabaseClient
+      .from("ventes")
+      .insert({
+        user_id: utilisateur.id,
         produit: produit,
         prix: prix,
         quantite: quantite,
@@ -213,27 +259,48 @@
         date: date
       });
 
-      sauvegarder();
-
-      document.getElementById("produit").value = "";
-      document.getElementById("prix").value = "";
-      document.getElementById("quantite").value = "";
-      document.getElementById("date").value = "";
+    if (error) {
+      message("Erreur : " + error.message);
+      return;
     }
 
-    function supprimerVente(index) {
-      if (confirm("Veux-tu vraiment supprimer cette vente ?")) {
-        ventes.splice(index, 1);
-        sauvegarder();
-      }
-    }
+    document.getElementById("produit").value = "";
+    document.getElementById("prix").value = "";
+    document.getElementById("quantite").value = "";
+    document.getElementById("date").value = "";
 
-    function sauvegarder() {
-      localStorage.setItem("novabizVentes", JSON.stringify(ventes));
-      afficherVentes();
-    }
+    message("Vente enregistrée avec succès !");
+    await afficherVentes();
 
-    afficherVentes();
-  </script>
+  } catch (error) {
+    message("Erreur : " + error.message);
+  } finally {
+    bouton.disabled = false;
+  }
+}
+
+async function supprimerVente(id) {
+  if (!confirm("Veux-tu vraiment supprimer cette vente ?")) return;
+
+  const { error } = await supabaseClient
+    .from("ventes")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    message("Erreur de suppression : " + error.message);
+    return;
+  }
+
+  message("Vente supprimée.");
+  await afficherVentes();
+}
+
+document.getElementById("date").value =
+  new Date().toISOString().slice(0, 10);
+
+verifierConnexion();
+</script>
+
 </body>
 </html>
