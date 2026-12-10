@@ -6,9 +6,7 @@
 <title>Assistant IA - NOVABIZ AI</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -45,9 +43,7 @@ h1 {
   margin-top: 25px;
 }
 
-h2 {
-  color: #c4b5fd;
-}
+h2 { color: #c4b5fd; }
 
 button {
   background: #8b5cf6;
@@ -60,9 +56,7 @@ button {
   margin: 5px 3px;
 }
 
-button:hover {
-  background: #7c3aed;
-}
+button:disabled { opacity: 0.6; }
 
 textarea {
   width: 100%;
@@ -95,6 +89,7 @@ textarea {
 </head>
 
 <body>
+
 <div class="container">
 
 <a class="back" href="dashboard.html">← Retour au tableau de bord</a>
@@ -119,95 +114,130 @@ Choisis un outil et explique ce dont tu as besoin.
 </div>
 
 <div class="card">
-<h2 id="titre">Ton assistant</h2>
 
-<textarea id="question" placeholder="Écris ici ce dont tu as besoin..."></textarea>
+<h2 id="titre">Ton assistant IA</h2>
 
-<button onclick="generer()">Générer ma réponse</button>
+<textarea id="question"
+placeholder="Écris ici ce dont tu as besoin..."></textarea>
+
+<button id="envoyerBtn" onclick="generer()">
+Générer ma réponse
+</button>
 
 <div id="resultat">
-Ta réponse apparaîtra ici.
+Bonjour ! Je suis NOVABIZ AI. Comment puis-je t'aider ?
 </div>
 
 <p class="note">
-Version de démonstration : cet assistant utilise des modèles de réponses intégrés. Il n'est pas encore connecté à une véritable intelligence artificielle.
+NOVABIZ AI - Ton business, notre intelligence.
 </p>
-</div>
 
 </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
+
+const SUPABASE_URL = "https://arcqpjtcqfchzmsiyjhw.supabase.co";
+
+const SUPABASE_ANON_KEY = "sb_publishable_A0qX6W7U4XDWaTjK7lsosw_aPLxFAjx";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
 let mode = "publicite";
+
+const titres = {
+  publicite: "📢 Créer une publicité",
+  idee: "💡 Trouver une idée de business",
+  produit: "🛍️ Décrire un produit",
+  conseil: "📈 Conseil commercial"
+};
 
 function choisir(type) {
   mode = type;
 
-  const titres = {
-    publicite: "📢 Créer une publicité",
-    idee: "💡 Trouver une idée de business",
-    produit: "🛍️ Décrire un produit",
-    conseil: "📈 Conseil commercial"
-  };
-
   document.getElementById("titre").textContent = titres[type];
+
   document.getElementById("question").value = "";
+
   document.getElementById("resultat").textContent =
     "Explique ton besoin dans la zone de texte.";
 }
 
-function generer() {
-  const texte = document.getElementById("question").value.trim();
+async function generer() {
+
+  const question = document.getElementById("question").value.trim();
+
   const resultat = document.getElementById("resultat");
 
-  if (!texte) {
+  const bouton = document.getElementById("envoyerBtn");
+
+  if (!question) {
     alert("Écris d'abord ta demande.");
     return;
   }
 
-  let reponse = "";
+  bouton.disabled = true;
+  resultat.textContent = "NOVABIZ AI réfléchit... 🤖";
 
-  if (mode === "publicite") {
-    reponse =
-      "📢 PROPOSITION DE PUBLICITÉ\n\n" +
-      "✨ Découvrez notre offre exceptionnelle !\n\n" +
-      texte + "\n\n" +
-      "Profitez-en dès maintenant et contactez-nous pour commander !\n\n" +
-      "NOVABIZ AI – Ton business, notre intelligence.";
+  try {
+
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    if (!data.session) {
+      resultat.textContent =
+        "Tu dois te connecter pour utiliser NOVABIZ AI.";
+      return;
+    }
+
+    const demande =
+      "Type de demande : " + titres[mode] +
+      "\n\nDemande de l'utilisateur : " + question;
+
+    const response = await fetch(
+      SUPABASE_URL + "/functions/v1/novabiz-assistant",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + data.session.access_token
+        },
+        body: JSON.stringify({
+          message: demande
+        })
+      }
+    );
+
+    const reponse = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        reponse.error || "Impossible de contacter l'assistant."
+      );
+    }
+
+    resultat.textContent = reponse.answer ||
+      "Aucune réponse reçue.";
+
+  } catch (erreur) {
+
+    resultat.textContent =
+      "Une erreur est survenue : " + erreur.message;
+
+  } finally {
+
+    bouton.disabled = false;
+
   }
-
-  else if (mode === "idee") {
-    reponse =
-      "💡 PISTES POUR TON BUSINESS\n\n" +
-      "À partir de ton projet : " + texte + "\n\n" +
-      "1. Identifie les besoins de tes futurs clients.\n" +
-      "2. Commence avec une petite offre.\n" +
-      "3. Utilise WhatsApp et les réseaux sociaux pour te faire connaître.\n" +
-      "4. Note tes dépenses et tes recettes.\n" +
-      "5. Améliore ton offre selon les retours des clients.";
-  }
-
-  else if (mode === "produit") {
-    reponse =
-      "🛍️ DESCRIPTION COMMERCIALE\n\n" +
-      texte + "\n\n" +
-      "Découvrez ce produit et profitez de ses avantages !\n" +
-      "Une belle occasion de vous faire plaisir.\n\n" +
-      "Contactez-nous pour plus d'informations ou pour commander.";
-  }
-
-  else if (mode === "conseil") {
-    reponse =
-      "📈 CONSEILS POUR TON BUSINESS\n\n" +
-      "Ton objectif : " + texte + "\n\n" +
-      "1. Connais bien tes clients.\n" +
-      "2. Propose des prix adaptés à ton marché.\n" +
-      "3. Publie régulièrement tes offres.\n" +
-      "4. Soigne la qualité de ton service.\n" +
-      "5. Suis tes ventes et tes bénéfices.";
-  }
-
-  resultat.textContent = reponse;
 }
+
 </script>
 
 </body>
